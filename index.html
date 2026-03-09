@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IntroSVG - Learning from Rendering Feedback for Text-to-SVG Generation</title>
+  <meta name="description" content="IntroSVG: an introspective generator–critic framework for text-to-SVG generation." />
+  <link rel="icon" href="favicon.ico" />
+  <style>
+    :root{
+      --bg: #f8fafc;
+      --card: rgba(255,255,255,.85);
+      --card2: rgba(255,255,255,.95);
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: rgba(0,0,0,.10);
+      --brand: #3b82f6;
+      --brand2:#8b5cf6;
+      --shadow: 0 20px 70px rgba(0,0,0,.08);
+      --radius: 18px;
+      --max: 1080px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color: var(--text);
+      background:
+        radial-gradient(500px 350px at 20% -10%, rgba(59,130,246,.15), transparent 50%),
+        radial-gradient(500px 350px at 80% -5%, rgba(139,92,246,.12), transparent 50%),
+        radial-gradient(600px 400px at 50% 100%, rgba(34,197,94,.10), transparent 50%),
+        radial-gradient(400px 300px at 60% 30%, rgba(236,72,153,.08), transparent 50%),
+        linear-gradient(180deg, #fafbfc 0%, #f1f5f9 50%, #e2e8f0 100%);
+      line-height: 1.55;
+    }
+
+    a{ color: inherit; text-decoration: none; }
+    a:hover{ text-decoration: underline; }
+
+    .wrap{ max-width: var(--max); margin: 0 auto; padding: 28px 18px 80px; }
+
+    /* top nav */
+    .topbar{
+      position: sticky; top:0; z-index:10;
+      backdrop-filter: blur(12px);
+      background: rgba(255,255,255,.75);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar .inner{
+      max-width: var(--max);
+      margin:0 auto;
+      padding: 10px 18px;
+      display:flex; align-items:center; justify-content: space-between;
+      gap: 12px;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      font-weight: 700;
+      letter-spacing:.2px;
+    }
+    .brand .dot{
+      width:10px; height:10px; border-radius:999px;
+      background: linear-gradient(120deg, var(--brand), var(--brand2));
+      box-shadow: 0 0 0 6px rgba(125,211,252,.12);
+    }
+    .nav{
+      display:flex; flex-wrap:wrap; gap: 12px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .nav a{ padding: 6px 8px; border-radius: 10px; }
+    .nav a:hover{ background: rgba(0,0,0,.05); text-decoration:none; }
+
+    /* hero */
+    .hero{
+      padding: 36px 0 14px;
+      /* 改为单列布局 */
+      display: block;
+    }
+    h1{
+      margin: 0 0 10px;
+      font-size: clamp(26px, 3.4vw, 44px);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      text-align: center;
+      background: linear-gradient(120deg, #3b82f6, #8b5cf6, #ec4899);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle{
+      color: var(--muted);
+      font-size: 15px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+    }
+
+    .paper-meta{
+      color: var(--muted);
+      font-size: 14px;
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px 14px;
+      align-items:center;
+      justify-content: center;
+    }
+    .pill{
+      display:inline-flex;
+      align-items:center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      border-radius: 999px;
+    }
+
+    .authors{
+      margin-top: 14px;
+      color: var(--text);
+      font-size: 15px;
+      text-align: center;
+    }
+    .authors sup{ color: var(--muted); font-size: 11px; }
+    .affiliations{
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .cta{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      margin-top: 18px;
+      justify-content: center;
+    }
+    .btn{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.6);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform .08s ease, background .15s ease;
+      user-select:none;
+    }
+    .btn:hover{ background: rgba(0,0,0,.06); text-decoration:none; }
+    .btn:active{ transform: translateY(1px); }
+    .btn.primary{
+      border: 0;
+      background: linear-gradient(120deg, rgba(125,211,252,.95), rgba(167,139,250,.95));
+      color: #071018;
+      box-shadow: 0 14px 40px rgba(125,211,252,.18);
+    }
+
+    .card{
+      border: 1px solid var(--border);
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .teaser{
+      padding: 12px;
+    }
+    .teaser img{
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      border: 1px solid rgba(0,0,0,.10);
+      background: rgba(0,0,0,.03);
+    }
+    .teaser .cap{
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    /* sections */
+    section{
+      margin-top: 18px;
+      padding: 18px;
+    }
+    section h2{
+      margin: 0 0 10px;
+      font-size: 20px;
+      letter-spacing: -0.01em;
+    }
+    section p{ margin: 10px 0; color: var(--text); }
+    .muted{ color: var(--muted); }
+
+    .grid2{
+      display:grid;
+      grid-template-columns: 1fr;  /* 改为单列 */
+      gap: 14px;
+    }
+    .figure{
+      padding: 12px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .figure img{
+      width:100%;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,.10);
+      background: rgba(0,0,0,.03);
+    }
+    .figure .cap{
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* code block */
+    pre{
+      margin: 10px 0 0;
+      padding: 12px 12px;
+      background: rgba(0,0,0,.04);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow:auto;
+      color: rgba(0,0,0,.8);
+      font-size: 12.5px;
+      line-height: 1.45;
+    }
+    .copyrow{
+      display:flex; justify-content: space-between; align-items:center;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .tinybtn{
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.5);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 13px;
+      cursor:pointer;
+    }
+    .tinybtn:hover{ background: rgba(0,0,0,.08); }
+    footer{
+      margin-top: 18px;
+      padding: 14px 4px 0;
+      color: rgba(0,0,0,.55);
+      font-size: 13px;
+      text-align:center;
+    }
+
+    /* table */
+    table{
+      width: 100%;
+      border-collapse: collapse;
+      overflow:hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.03);
+    }
+    th, td{
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(0,0,0,.08);
+      text-align: left;
+      font-size: 13.5px;
+      color: rgba(0,0,0,.75);
+      vertical-align: top;
+    }
+    th{
+      font-size: 12.5px;
+      color: rgba(0,0,0,.6);
+      background: rgba(0,0,0,.03);
+    }
+    tr:last-child td{ border-bottom: 0; }
+    tr:hover{ background: rgba(0,0,0,.04); }
+    tr.best{ background: rgba(34,197,94,.15); }
+    tr.best:hover{ background: rgba(34,197,94,.25); }
+    tr.second-best{ background: rgba(234,179,8,.15); }
+    tr.second-best:hover{ background: rgba(234,179,8,.25); }
+    tr.third-best{ background: rgba(0,0,0,.05); }
+    tr.third-best:hover{ background: rgba(0,0,0,.08); }
+    .note{ font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="inner">
+      <div class="brand">
+        <span class="dot"></span>
+        <span>IntroSVG</span>
+      </div>
+      <div class="nav">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#results">Results</a>
+        <a href="#citation">Citation</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="hero">
+      <div style="max-width: 100%; margin: 0 auto; text-align: center;">
+        <h1>IntroSVG: Learning from Rendering Feedback for Text-to-SVG Generation via an Introspective Generator–Critic Framework</h1>
+
+        <!-- 会议/年份/地点 -->
+        <div class="paper-meta">
+          <span class="pill" style="background: linear-gradient(120deg, rgba(59,130,246,.2), rgba(147,51,234,.2)); border-color: rgba(59,130,246,.4);">
+            <i class="fas fa-award" style="color: #60a5fa;"></i>
+            <b>CVPR 2026</b>
+          </span>
+          <span class="pill">Text-to-SVG</span>
+          <span class="pill">Introspective Loop</span>
+        </div>
+
+        <div class="authors" style="text-align: center;">
+          Feiyu Wang<sup>1,2*</sup>,
+          Jiayuan Yang<sup>3</sup>,
+          Zhiyuan Zhao<sup>2†</sup>,
+          Da Zhang<sup>2,3</sup>,
+          Bingyu Li<sup>2,4</sup>,
+          Peng Liu<sup>1</sup>,
+          Junyu Gao<sup>2,3</sup>
+        </div>
+        <div class="affiliations" style="text-align: center;">
+          <sup>1</sup>Fudan University &nbsp;&nbsp;
+          <sup>2</sup>TeleAI &nbsp;&nbsp;
+          <sup>3</sup>Northwestern Polytechnical University &nbsp;&nbsp;
+          <sup>4</sup>University of Science and Technology of China
+          <div class="muted" style="margin-top:6px;">
+            <sup>*</sup>Work done during an internship at TeleAI. &nbsp;&nbsp;
+            <sup>†</sup>Corresponding author.
+          </div>
+        </div>
+
+        <div class="cta" style="justify-content: center;">
+          <!-- 只保留 arxiv, code, dataset, model 按钮 -->
+          <a class="btn primary" href="#" target="_blank" rel="noopener">🧾 arXiv</a>
+          <a class="btn" href="https://github.com/gitcat-404/IntroSVG" target="_blank" rel="noopener">💻 Code</a>
+          <a class="btn" href="https://huggingface.co/datasets/gitcat404/IntroSVG-train" target="_blank" rel="noopener">🗂️ Dataset</a>
+          <a class="btn" href="https://huggingface.co/gitcat404/IntroSVG-Qwen2.5-VL-7B" target="_blank" rel="noopener">🤖 Model</a>
+        </div>
+
+        <div class="subtitle" style="margin-top:14px; text-align: center;">
+          A unified VLM plays both <b>Generator</b> and <b>Critic</b> in a closed loop, using rendered PNG feedback to iteratively refine SVG code.
+        </div>
+    </div>
+
+    <!-- Teaser 图放置在标题下方 -->
+    <div class="card teaser" style="margin-top: 18px;">
+      <img src="img/teaser.png" alt="IntroSVG Teaser (Figure 1)" />
+      <div class="cap">
+        Teaser. IntroSVG uses a unified VLM that drafts SVG, critiques its rendered PNG, and refines the code iteratively.
+      </div>
+    </div>
+
+    <section id="abstract" class="card" style="border-left: 4px solid; border-image: linear-gradient(to bottom, #3b82f6, #8b5cf6) 1;">
+      <h2>Abstract</h2>
+      <p>
+        Scalable Vector Graphics (SVG) are central to digital design due to their inherent scalability and editability. Despite significant advancements in content generation enabled by Visual Language Models (VLMs), existing text-to-SVG generation methods are limited by a core challenge: the autoregressive training process does not incorporate visual perception of the final rendered image, which fundamentally constrains generation quality.
+      </p>
+      <p>
+        To address this limitation, we propose <b>IntroSVG</b>, an introspective SVG generation framework that uses a unified VLM as both generator and critic. Through Supervised Fine-Tuning (SFT), the model learns to draft SVGs and provide feedback on rendered outputs. We systematically convert early-stage failures into error-correction training data to enhance model robustness. Then, we leverage a teacher VLM to construct a preference dataset and apply Direct Preference Optimization (DPO) to align the generator's policy. During inference, the model iteratively generates, renders, critiques, and refines SVG code until quality threshold is met. Experimental results demonstrate that our method achieves state-of-the-art performance across multiple key metrics.
+      </p>
+    </section>
+
+    <section id="method" class="card">
+      <h2>How IntroSVG Works</h2>
+      <p class="muted">
+        Overview: data construction → Stage 1 (SFT) → Stage 2 (DPO) → introspective inference loop.
+      </p>
+
+      <!-- Framework 图上下放置 -->
+      <div class="figure" style="margin-top:12px;">
+        <img src="img/framework.png" alt="Framework overview (Figure 2)" />
+        <div class="cap">
+          Framework overview. Mixed datasets for direct generation, correction, and critique; SFT trains a unified model; DPO optimizes generation;
+          inference performs generate–introspect–refine loop.
+        </div>
+      </div>
+
+      <!-- 文字说明部分 -->
+      <div class="figure" style="margin-top:16px; margin-bottom:14px;">
+        <div class="cap" style="margin:0 0 12px;"><b>Three-stage pipeline (high level)</b></div>
+        <ul class="muted" style="margin:0; padding-left:18px;">
+          <li><b>Data construction</b>: synthesize direct generation, correction, and critique data using an early checkpoint and a teacher VLM.</li>
+          <li><b>Stage 1 (SFT)</b>: train a unified VLM to learn both generation and critique behaviors.</li>
+          <li><b>Stage 2 (DPO)</b>: use teacher-evaluated preference pairs to improve first-shot generation quality.</li>
+          <li><b>Inference loop</b>: same model alternates roles—generate SVG → render PNG → critique + score → refine prompt → repeat.</li>
+        </ul>
+      </div>
+
+      <div class="figure">
+        <div class="cap" style="margin:0 0 8px;"><b>Introspective refinement loop</b></div>
+
+        <ul class="muted" style="margin:0; padding-left:18px;">
+          <li><b>Draft</b>: the model produces an initial SVG program from the text prompt.</li>
+          <li><b>Render</b>: the SVG is rasterized into a PNG, providing explicit visual feedback.</li>
+          <li><b>Critique</b>: the same model evaluates the rendered image against the prompt and emits a structured critique + score.</li>
+          <li><b>Rewrite</b>: critique is converted into a correction prompt; the model revises the SVG accordingly.</li>
+          <li><b>Repeat</b>: iterate until the score passes a threshold or a maximum number of rounds is reached.</li>
+        </ul>
+
+        <div class="note">
+          Inference uses the same VLM for both generation and self-critique, forming a closed "render-and-repair" loop.
+        </div>
+      </div>
+    </section>
+
+    <section id="results" class="card">
+      <h2>Results</h2>
+
+      <h3 style="margin:16px 0 10px; font-size:16px;">Main Results (Table 2)</h3>
+      <p class="muted" style="margin-bottom:12px;">
+        Comparison with state-of-the-art methods. Best in <span style="color:#dc2626; font-weight:bold;">red</span>, 2nd in <span style="color:#2563eb; font-weight:bold;">blue</span>, 3rd in <span style="font-weight:bold;">bold</span>.
+      </p>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Avg. Token &darr;</th>
+              <th>RSR% &uarr;</th>
+              <th>FID &darr;</th>
+              <th>CLIP-T2I &uarr;</th>
+              <th>Aesthetic &uarr;</th>
+              <th>HPS &uarr;</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GPT-4o</td>
+              <td>273.73</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td>37.00</td>
+              <td>0.2748</td>
+              <td>4.4103</td>
+              <td>0.1941</td>
+            </tr>
+            <tr>
+              <td>Grok-4</td>
+              <td>360.68</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td>33.07</td>
+              <td>0.2717</td>
+              <td>4.4546</td>
+              <td>0.1944</td>
+            </tr>
+            <tr>
+              <td>Claude 4.5 Sonnet</td>
+              <td>439.42</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td>39.67</td>
+              <td style="color:#dc2626; font-weight:bold;">0.2853</td>
+              <td>4.5724</td>
+              <td style="color:#dc2626; font-weight:bold;">0.1998</td>
+            </tr>
+            <tr>
+              <td>Gemini 2.5 Pro</td>
+              <td>356.00</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td style="font-weight:bold;">30.52</td>
+              <td style="font-weight:bold;">0.2754</td>
+              <td>4.5854</td>
+              <td style="color:#2563eb; font-weight:bold;">0.1981</td>
+            </tr>
+            <tr>
+              <td>GPT-5</td>
+              <td>452.34</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td>34.07</td>
+              <td style="color:#2563eb; font-weight:bold;">0.2779</td>
+              <td>4.5232</td>
+              <td>0.1962</td>
+            </tr>
+            <tr>
+              <td>Qwen2.5-VL-72B</td>
+              <td>300.69</td>
+              <td>94.86</td>
+              <td>42.68</td>
+              <td>0.2533</td>
+              <td>4.4168</td>
+              <td>0.1906</td>
+            </tr>
+            <tr>
+              <td>DeepSeek-R1</td>
+              <td>314.45</td>
+              <td style="color:#2563eb; font-weight:bold;">99.92</td>
+              <td>33.98</td>
+              <td>0.2734</td>
+              <td>4.5232</td>
+              <td>0.1962</td>
+            </tr>
+            <tr>
+              <td>DeepSeek-V3.1</td>
+              <td>367.58</td>
+              <td style="color:#dc2626; font-weight:bold;">100</td>
+              <td>36.18</td>
+              <td>0.2736</td>
+              <td>4.5539</td>
+              <td>0.1965</td>
+            </tr>
+            <tr>
+              <td>OmniSVG (Qwen2.5-3B)</td>
+              <td>2260.54</td>
+              <td>75.36</td>
+              <td>142.38</td>
+              <td>0.2297</td>
+              <td style="color:#2563eb; font-weight:bold;">4.7232</td>
+              <td>0.1877</td>
+            </tr>
+            <tr>
+              <td>SVGen (Qwen2.5-Coder-7B)</td>
+              <td>1531.42</td>
+              <td>84.64</td>
+              <td style="color:#2563eb; font-weight:bold;">26.27</td>
+              <td>0.2339</td>
+              <td style="font-weight:bold;">4.5858</td>
+              <td>0.1916</td>
+            </tr>
+            <tr class="best">
+              <td><b>IntroSVG (Ours)</b></td>
+              <td><b>1707.77</b></td>
+              <td style="font-weight:bold;">99.26</td>
+              <td style="color:#dc2626; font-weight:bold;">26.18</td>
+              <td>0.2529</td>
+              <td style="color:#dc2626; font-weight:bold;">4.8894</td>
+              <td style="font-weight:bold;">0.1969</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        &darr; lower is better &nbsp;|&nbsp; &uarr; higher is better
+      </p>
+
+      <h3 style="margin:24px 0 10px; font-size:16px;">Ablation Study (Table 3)</h3>
+      <p class="muted" style="margin-bottom:12px;">
+        Effect of each component: SFT data composition, DPO, and iterative loop.
+      </p>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Training Data</th>
+              <th>Iteration</th>
+              <th>FID &darr;</th>
+              <th>CLIP-T2I &uarr;</th>
+              <th>Aesthetic &uarr;</th>
+              <th>HPS &uarr;</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Qwen2.5-VL-7B (Base)</td>
+              <td>N/A (Zero-shot)</td>
+              <td>&times;</td>
+              <td>71.10</td>
+              <td>0.2365</td>
+              <td>4.3240</td>
+              <td>0.1820</td>
+            </tr>
+            <tr>
+              <td>M<sub>SFT</sub></td>
+              <td>D<sub>SFT</sub></td>
+              <td>&times;</td>
+              <td>30.15</td>
+              <td>0.2472</td>
+              <td>4.8069</td>
+              <td>0.1910</td>
+            </tr>
+            <tr>
+              <td>M<sub>Final</sub></td>
+              <td>D<sub>SFT</sub> &cup; D<sub>pref-G</sub></td>
+              <td>&times;</td>
+              <td>29.76</td>
+              <td>0.2480</td>
+              <td>4.8372</td>
+              <td>0.1919</td>
+            </tr>
+            <tr class="best">
+              <td><b>M<sub>Final</sub> (Iterative)</b></td>
+              <td><b>D<sub>SFT</sub> &cup; D<sub>pref-G</sub></b></td>
+              <td>&checkmark;</td>
+              <td style="color:#dc2626; font-weight:bold;">26.18</td>
+              <td style="color:#dc2626; font-weight:bold;">0.2529</td>
+              <td style="color:#dc2626; font-weight:bold;">4.8894</td>
+              <td style="color:#dc2626; font-weight:bold;">0.1969</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">
+        DSFT: Direct Supervised Fine-Tuning &nbsp;|&nbsp; DPO (Direct Preference Optimization) improves first-shot quality &nbsp;|&nbsp; Iterative loop provides final boost
+      </p>
+
+      <div class="figure" style="margin-top:24px;">
+        <img src="img/qualitative.png" alt="Qualitative results (Figure 3)" />
+        <div class="cap">Qualitative results. The iterative refinement process progressively improves SVG quality.</div>
+      </div>
+    </section>
+
+    <section id="citation" class="card">
+      <h2>Citation</h2>
+
+      <div class="copyrow">
+        <button class="tinybtn" id="copyBib">Copy BibTeX</button>
+      </div>
+
+<pre id="bibtex"><code>@inproceedings{wang2026introsvg,
+  title     = {IntroSVG: Learning from Rendering Feedback for Text-to-SVG Generation via an Introspective Generator--Critic Framework},
+  author    = {Wang, Feiyu and Yang, Jiayuan and Zhao, Zhiyuan and Zhang, Da and Li, Bingyu and Liu, Peng and Gao, Junyu},
+  booktitle = {CVPR},
+  year      = {2026},
+}</code></pre>
+    </section>
+
+    <footer>
+      © <span id="year"></span> IntroSVG Team · Built as a static site (HTML/CSS/JS)
+    </footer>
+  </div>
+
+  <script>
+    // footer year
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // copy bibtex
+    document.getElementById('copyBib').addEventListener('click', async () => {
+      const text = document.getElementById('bibtex').innerText.trim();
+      try{
+        await navigator.clipboard.writeText(text);
+        const btn = document.getElementById('copyBib');
+        const old = btn.textContent;
+        btn.textContent = 'Copied ✓';
+        setTimeout(()=>btn.textContent = old, 1200);
+      }catch(e){
+        alert('复制失败：浏览器可能不允许 clipboard。你可以手动复制。');
+      }
+    });
+
+    // smooth scroll (optional)
+    document.querySelectorAll('.nav a').forEach(a=>{
+      a.addEventListener('click', (e)=>{
+        const id = a.getAttribute('href');
+        if(!id || !id.startsWith('#')) return;
+        const el = document.querySelector(id);
+        if(!el) return;
+        e.preventDefault();
+        el.scrollIntoView({behavior:'smooth', block:'start'});
+      });
+    });
+  </script>
+</body>
+</html>
