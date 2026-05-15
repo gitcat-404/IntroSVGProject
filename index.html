@@ -96,7 +96,7 @@
       margin-bottom: 16px;
       text-align: center;
     }
-    }
+    
 
     .paper-meta{
       color: var(--muted);
@@ -250,6 +250,23 @@
       cursor:pointer;
     }
     .tinybtn:hover{ background: rgba(0,0,0,.08); }
+    .contact-email{
+      margin-top: 14px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    
+    .contact-email a{
+      color: #2563eb;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    
+    .contact-email a:hover{
+      color: #7c3aed;
+    }
     footer{
       margin-top: 18px;
       padding: 14px 4px 0;
@@ -342,7 +359,9 @@
             <sup>†</sup>Corresponding author.
           </div>
         </div>
-
+        <div class="contact-email">
+          📧 Contact: <a href="mailto:wangfy25@m.fudan.edu.cn">wangfy25@m.fudan.edu.cn</a>
+        </div>
         <div class="cta" style="justify-content: center;">
           <!-- 只保留 arxiv, code, dataset, model 按钮 -->
           <a class="btn primary" href="https://arxiv.org/abs/2603.09312" target="_blank" rel="noopener">🧾 arXiv</a>
@@ -620,11 +639,11 @@
         <button class="tinybtn" id="copyBib">Copy BibTeX</button>
       </div>
 
-<pre id="bibtex"><code>@inproceedings{wang2026introsvg,
-  title     = {IntroSVG: Learning from Rendering Feedback for Text-to-SVG Generation via an Introspective Generator--Critic Framework},
-  author    = {Wang, Feiyu and Yang, Jiayuan and Zhao, Zhiyuan and Zhang, Da and Li, Bingyu and Liu, Peng and Gao, Junyu},
-  booktitle = {CVPR},
-  year      = {2026},
+<pre id="bibtex"><code>@article{wang2026introsvg,
+  title={IntroSVG: Learning from Rendering Feedback for Text-to-SVG Generation via an Introspective Generator-Critic Framework},
+  author={Wang, Feiyu and Yang, Jiayuan and Zhao, Zhiyuan and Zhang, Da and Li, Bingyu and Liu, Peng and Gao, Junyu},
+  journal={arXiv preprint arXiv:2603.09312},
+  year={2026}
 }</code></pre>
     </section>
 
